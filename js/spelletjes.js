@@ -55,7 +55,8 @@ const tipHtml = (cat) => (toonTip() ? `<div class="tip-dictee">💡 ${tip(cat)}<
 
 const BALLON_KLEUREN = ["#ef5350", "#42a5f5", "#66bb6a", "#ffa726", "#ab47bc", "#ec407a", "#26c6da"];
 
-// Eindscherm met sterren, en daarna kies je je beloning: eikels of een sticker.
+// Eindscherm met sterren. Na elk spelletje krijg je eikels.
+// Een sticker krijg je pas als je alle spelletjes van de weg van een categorie hebt gedaan (de beker).
 function eindScherm({ cat, n, tekst, verdiend, opnieuw, terug }) {
   terug = terug || (cat ? `#cat/${catSleutel(cat)}` : "#");
   let nieuw = null;
@@ -67,13 +68,19 @@ function eindScherm({ cat, n, tekst, verdiend, opnieuw, terug }) {
     geefSterren(catSleutel(cat), n);
     nieuw = !voor ? sleutel() : null;
   }
-  if (n >= 2) feest();
+  const sticker = cat && stickerTegoed(cat); // net de hele weg af?
+  if (verdiend > 0) spaarEikels(verdiend);
+  if (n >= 2 || sticker) feest();
   const walnoot = n === 3 && verdiend > 0; // 3 sterren: een walnoot erbij!
   if (walnoot) geefWalnoten(1);
   zegEekhoorn(t(n === 3 ? "Wauw! Wat ben jij goed!" : n === 2 ? "Heel goed gedaan!" : "Goed geoefend!"));
+  const nogTeDoen = cat && !sticker ? wegStappen(cat).filter((s) => !s.klaar).length : 0;
   if (nieuw) {
     const zin = t("Hoera! Je krijgt een sleutel! Maak {cat} open.", { cat: nieuw.naam });
     zegEekhoorn(zin + " 🔑"); praat(zin);
+  } else if (sticker) {
+    const zin = t("Je hebt alle spelletjes gedaan! Je krijgt een sticker!");
+    zegEekhoorn(zin + " 🏆"); praat(zin);
   }
   scherm.innerHTML = `
     <div class="kaart eind" ${cat ? `style="border-color:${cat.kleur}"` : ""}>
@@ -81,30 +88,15 @@ function eindScherm({ cat, n, tekst, verdiend, opnieuw, terug }) {
       <p>${tekst}</p>
       ${walnoot ? `<p class="walnoot-bonus">🏅 ${t("3 sterren! Je krijgt een walnoot")} ${WALNOOT}</p>` : ""}
       ${nieuw ? `<a class="nieuw-open sleutel-wiebel" href="#open/${catSleutel(nieuw)}" style="background:${nieuw.kleur}">🔑 ${t("Je hebt een sleutel! Maak <b>{nr} {cat}</b> open", { nr: nieuw.figuur, cat: nieuw.naam })}</a>` : ""}
-      ${verdiend > 0 ? `
-        <div class="beloning">
-          <h3>🎁 ${t("Kies je beloning!")}</h3>
-          <button class="beloning-knop" id="kies-eikels"><span>🌰 × ${verdiend}</span>${t("Eikels voor de winkel")}</button>
-          <button class="beloning-knop" id="kies-sticker"><span>🌟</span>${t("Een sticker voor je stickerboek")}</button>
-        </div>` : ""}
+      ${verdiend > 0 ? `<div class="beloning"><h3>🌰 ${t("+{n} eikels!", { n: verdiend })}</h3></div>` : ""}
+      ${sticker ? `<a class="beker-sticker sleutel-wiebel" href="#beker/${catSleutel(cat)}">🏆 ${t("Alles gedaan! Haal je sticker")} 🌟</a>` : ""}
+      ${nogTeDoen ? `<p class="sticker-hint">🌟 ${t(nogTeDoen === 1 ? "Nog 1 spelletje op de weg, dan krijg je een sticker!" : "Nog {n} spelletjes op de weg, dan krijg je een sticker!", { n: nogTeDoen })}</p>` : ""}
       <div class="knoppen">
         <button class="grote-knop" id="nog">🔁 ${t("Nog een keer")}</button>
         <a class="grote-knop" href="${terug}">${t("Klaar")}</a>
       </div>
     </div>`;
   scherm.querySelector("#nog").onclick = opnieuw;
-  if (verdiend > 0) {
-    if (!nieuw) praat(t("Kies je beloning!"));
-    scherm.querySelector("#kies-eikels").onclick = () => {
-      scherm.querySelector(".beloning").innerHTML = `<h3>🌰 ${t("+{n} eikels!", { n: verdiend })}</h3>`;
-      spaarEikels(verdiend);
-    };
-    scherm.querySelector("#kies-sticker").onclick = () => {
-      localStorage.setItem("stickerPlakken", nieuweSticker());
-      geluid("feest");
-      location.hash = "#stickers";
-    };
-  }
 }
 
 // Alle levens op: geen punten deze keer.
@@ -586,20 +578,35 @@ function bewaarSpelSterren(sleutelCat, spel, n) {
   localStorage.setItem("spelSterren", JSON.stringify(s));
 }
 
-const WEG_X = [18, 50, 82, 50]; // links, midden, rechts, midden, ... zo slingert de weg
-function tekenWeg(cat) {
+// De stenen van de weg (uitleg en spelletjes), en of je ze al hebt gedaan.
+function wegStappen(cat) {
   const heeftGat = cat.woorden.some((x) => maakGat(cat, x));
   const mijn = spelSterren()[catSleutel(cat)] || {};
-  const stappen = [
+  return [
     { id: "uitleg", emoji: "🎬", naam: t("Uitleg"), klaar: !!mijn.uitleg },
     ...["gaatjes", "ballonnen", "eikels", "kiezen", "dictee"]
       .map((id) => SPELLETJES.find((g) => g.id === id))
       .filter((g) => heeftGat || !g.gat)
       .map((g) => ({ ...g, naam: t(g.naam), sterren: mijn[g.id] || 0, klaar: (mijn[g.id] || 0) > 0 })),
   ];
+}
+// De hele weg af = de beker = één sticker per categorie.
+const bekerStickers = () => JSON.parse(localStorage.getItem("bekerStickers") || "[]");
+const stickerTegoed = (cat) => wegStappen(cat).every((s) => s.klaar) && !bekerStickers().includes(String(catSleutel(cat)));
+function haalBekerSticker(cat) {
+  localStorage.setItem("bekerStickers", JSON.stringify([...bekerStickers(), String(catSleutel(cat))]));
+  localStorage.setItem("stickerPlakken", nieuweSticker());
+  geluid("feest");
+  location.hash = "#stickers";
+}
+
+const WEG_X = [18, 50, 82, 50]; // links, midden, rechts, midden, ... zo slingert de weg
+function tekenWeg(cat) {
+  const stappen = wegStappen(cat);
   const beker = stappen.every((s) => s.klaar);
+  const tegoed = beker && stickerTegoed(cat);
   const hier = stappen.findIndex((s) => !s.klaar);
-  const alle = [...stappen, { id: "beker", emoji: beker ? "🏆" : "🏁", naam: t(beker ? "Beker!" : "Finish") }];
+  const alle = [...stappen, { id: "beker", emoji: beker ? "🏆" : "🏁", naam: t(tegoed ? "Haal je sticker!" : beker ? "Beker!" : "Finish") }];
   const H = 120; // hoogte per stap
   const punten = alle.map((_, i) => [WEG_X[i % WEG_X.length], i * H + H / 2]);
   const hoogte = alle.length * H;
@@ -611,10 +618,10 @@ function tekenWeg(cat) {
       ${alle.map((s, i) => {
         const [x, y] = punten[i];
         const isBeker = s.id === "beker";
-        const tag = isBeker ? "div" : "a";
+        const tag = isBeker && !tegoed ? "div" : "a";
         return `
-        <${tag} class="steen ${s.klaar ? "klaar" : ""} ${i === hier ? "hier" : ""} ${isBeker && beker ? "gewonnen" : ""}"
-          ${isBeker ? "" : `href="#${s.id}/${catSleutel(cat)}"`}
+        <${tag} class="steen ${s.klaar ? "klaar" : ""} ${i === hier ? "hier" : ""} ${isBeker && beker ? "gewonnen" : ""} ${isBeker && tegoed ? "sleutel-wiebel" : ""}"
+          ${tag === "a" ? `href="#${s.id}/${catSleutel(cat)}"` : ""}
           style="left:${x}%;top:${y}px;${s.klaar || (isBeker && beker) ? `background:${cat.kleur}` : ""}">
           <span class="steen-emoji">${s.emoji}</span>
           <span class="steen-naam">${s.naam}</span>
@@ -1004,7 +1011,7 @@ function stickerboek() {
   const plakken = localStorage.getItem("stickerPlakken");
   zegEekhoorn(plakken
     ? t("Je krijgt een sticker! Tik in je boek waar je hem wilt plakken.")
-    : geplakt().length ? t("Je hebt al {n} stickers!", { n: geplakt().length }) : t("Je stickerboek is nog leeg. Kies een sticker na een spelletje!"));
+    : geplakt().length ? t("Je hebt al {n} stickers!", { n: geplakt().length }) : t("Je stickerboek is nog leeg. Doe alle spelletjes van een categorie, dan krijg je een sticker!"));
   if (plakken) praat(t("Tik waar je je sticker wilt plakken!"));
   scherm.innerHTML = `
     <div class="kaart">

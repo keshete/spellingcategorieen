@@ -636,3 +636,10 @@ header { position: relative; }
 .gehad-tegel .gehad-nr { font-size: 1.3rem; font-weight: bold; }
 .gehad-tegel small { font-size: .85rem; line-height: 1.1; }
 .gehad-tegel.aan { background: var(--kleur); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+
+/* ---------- 🏆 sticker pas na de hele weg ---------- */
+.beker-sticker {
+  display: block; margin: 1rem auto; max-width: 26rem; padding: 1rem; border-radius: 1.4rem; text-decoration: none;
+  font-size: 1.5rem; font-weight: bold; color: #fff; background: #ffb300; box-shadow: 0 5px 0 #ff8f00;
+}
+.sticker-hint { font-size: 1.15rem; color: #6d4c41; }

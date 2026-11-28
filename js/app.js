@@ -659,6 +659,7 @@ function route() {
   if (naam === "taal") return taalScherm();
   if (naam === "kies") return kies(nr === "gehad");
   if (cat && naam === "cat") return categorie(cat);
+  if (cat && naam === "beker") return stickerTegoed(cat) ? haalBekerSticker(cat) : (location.hash = `#cat/${catSleutel(cat)}`);
   if (cat && naam === "uitleg") return uitleg(cat);
   if (cat && naam === "gaatjes") return gaatjes(cat);
   if (cat && naam === "dictee") return dictee(cat);

@@ -504,6 +504,12 @@ const VERTALINGEN = {
     "{cat} zit nog op slot. Leer eerst {vorige}! Heb je hem al gehad? Tik dan op ✅ bovenaan.": "{cat} עדיין נעול. קודם לומדים את {vorige}! כבר למדתם אותו? לחצו על ✅ למעלה.",
     "Dit is {figuur}. Het is {feest}! Je oefent nu met {feest}-woorden.": "זה {figuur}. זה {feest}! עכשיו מתאמנים עם מילים של {feest}.",
     "{feest}-woorden:": "מילים של {feest}:",
+    "Je hebt alle spelletjes gedaan! Je krijgt een sticker!": "עשיתם את כל המשחקים! אתם מקבלים מדבקה!",
+    "Alles gedaan! Haal je sticker": "הכול גמור! קחו את המדבקה",
+    "Nog 1 spelletje op de weg, dan krijg je een sticker!": "עוד משחק אחד בדרך, ואז מקבלים מדבקה!",
+    "Nog {n} spelletjes op de weg, dan krijg je een sticker!": "עוד {n} משחקים בדרך, ואז מקבלים מדבקה!",
+    "Haal je sticker!": "קחו מדבקה!",
+    "Je stickerboek is nog leeg. Doe alle spelletjes van een categorie, dan krijg je een sticker!": "אלבום המדבקות עדיין ריק. עשו את כל המשחקים של קטגוריה, ואז תקבלו מדבקה!",
   },
 
   en: {
@@ -1002,6 +1008,12 @@ const VERTALINGEN = {
     "{cat} zit nog op slot. Leer eerst {vorige}! Heb je hem al gehad? Tik dan op ✅ bovenaan.": "{cat} is still locked. Learn {vorige} first! Already done it? Tap ✅ at the top.",
     "Dit is {figuur}. Het is {feest}! Je oefent nu met {feest}-woorden.": "This is {figuur}. It's {feest}! You're practising with {feest} words now.",
     "{feest}-woorden:": "{feest} words:",
+    "Je hebt alle spelletjes gedaan! Je krijgt een sticker!": "You did all the games! You get a sticker!",
+    "Alles gedaan! Haal je sticker": "All done! Get your sticker",
+    "Nog 1 spelletje op de weg, dan krijg je een sticker!": "One more game on the path, then you get a sticker!",
+    "Nog {n} spelletjes op de weg, dan krijg je een sticker!": "{n} more games on the path, then you get a sticker!",
+    "Haal je sticker!": "Get your sticker!",
+    "Je stickerboek is nog leeg. Doe alle spelletjes van een categorie, dan krijg je een sticker!": "Your sticker book is still empty. Do all the games of a category, then you get a sticker!",
   },
 };
 
