@@ -1,7 +1,6 @@
 // ---------- hulpjes ----------
 const scherm = document.getElementById("scherm");
 const eekhoorn = document.getElementById("eekhoorn");
-const RONDE = 5; // vragen per spelletje
 
 const zegEekhoorn = (t) => { eekhoorn.textContent = t; };
 const schud = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -13,7 +12,7 @@ const el = (html) => { const d = document.createElement("div"); d.innerHTML = ht
 const wacht = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- voorlezen ----------
-const VERSIE = 41; // staat op het stem-scherm, zodat je ziet of je de nieuwe app hebt
+const VERSIE = 43; // staat op het stem-scherm, zodat je ziet of je de nieuwe app hebt
 let nlStem = null;
 // Liefst een vrouwenstem (iPhone/iPad/Mac: Claire, Chrome: Google Nederlands, Windows: Colette/Fenna).
 const VROUW = /claire|ellen|fenna|colette|google|lotte|laura|anna|femke|sara|vrouw|female/i;
@@ -159,7 +158,7 @@ const allesOpen = () => localStorage.getItem("allesOpen") === "ja";
 // Hoeveel categorieën op een rij (vanaf 1) hebben al 2 sterren?
 function opEenRij() {
   const s = sterren();
-  let n = 0;
+  let n = alGehad(); // wat je al op school had, telt als geleerd
   while (n < CATEGORIEEN.length && (s[CATEGORIEEN[n].nr] || 0) >= NODIG) n++;
   return n;
 }
@@ -170,7 +169,7 @@ function aantalOpen() {
     n = Math.min(opEenRij() + 1, CATEGORIEEN.length);
     localStorage.setItem("geopend", n);
   }
-  return Math.min(n, CATEGORIEEN.length);
+  return Math.min(Math.max(n, alGehad() + 1), CATEGORIEEN.length);
 }
 const isOpen = (cat) => CATEGORIEEN.indexOf(cat) < aantalOpen();
 const openCats = () => CATEGORIEEN.slice(0, aantalOpen());
@@ -229,10 +228,13 @@ function feest() {
 
 // ---------- schermen ----------
 function thuis() {
+  // De eerste keer kiest het kind eerst hoe oud het is, hoe moeilijk en wat het al heeft gehad.
+  if (!heeftGekozen()) return kies();
   const f = actiefFeest();
   zegEekhoorn(t("Hoi! Ik ben {eekhoorn}.") + " " + (f ? feestGroet(f) + " " : "") + t("Tik op een categorie en kies een spelletje!"));
   const s = sterren();
   scherm.innerHTML = `
+    ${niveauKnop()}
     <div class="thuis-spellen">
       <a class="thuis-knop" href="#doolhof" style="background:#f06292"><span>🧭</span>${t("Doolhof")}</a>
       <a class="thuis-knop" href="#sorteer" style="background:#4fc3f7"><span>🎮</span>${t("Sorteerspel")}</a>
@@ -251,6 +253,12 @@ function thuis() {
   scherm.querySelectorAll(".groep-knop").forEach((b) => (b.onclick = () => {
     const kop = scherm.querySelector(`.groep-kop[data-groep="${b.dataset.groep}"]`);
     if (kop) kop.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Nog op slot? Dan zegt Eva hoe je zegt dat je ze al hebt gehad.
+    const eerste = CATEGORIEEN.find((c) => c.groep === Number(b.dataset.groep));
+    if (eerste && !isOpen(eerste)) {
+      const t = "Heb je deze categorieën al gehad op school? Tik dan bovenaan op het vinkje ✅.";
+      zegEekhoorn(t); zeg(t);
+    }
   }));
   const lijst = scherm.querySelector(".grid");
   for (const c of CATEGORIEEN) {
@@ -290,7 +298,7 @@ function tegel(c, s) {
     const i = CATEGORIEEN.indexOf(c), n = aantalOpen();
     const zin = i === n
       ? t("Haal 2 sterren bij {vorige}. Dan krijg je de sleutel voor {cat}!", { vorige: CATEGORIEEN[n - 1].naam, cat: c.naam })
-      : t("{cat} zit nog op slot. Leer eerst {vorige}!", { vorige: CATEGORIEEN[n - 1].naam, cat: c.naam });
+      : t("{cat} zit nog op slot. Leer eerst {vorige}! Heb je hem al gehad? Tik dan op ✅ bovenaan.", { vorige: CATEGORIEEN[n - 1].naam, cat: c.naam });
     zegEekhoorn(zin); praat(zin);
   };
   return li;
@@ -388,7 +396,9 @@ function buurKnoppen(cat) {
 }
 
 function categorie(cat) {
-  zegEekhoorn(t("Dit is {figuur}. Loop met mij over de weg naar de beker!", { figuur: cat.figuurNaam }));
+  zegEekhoorn(cat.feest
+    ? t("Dit is {figuur}. Het is {feest}! Je oefent nu met {feest}-woorden.", { figuur: cat.figuurNaam, feest: t(cat.feest.naam) })
+    : t("Dit is {figuur}. Loop met mij over de weg naar de beker!", { figuur: cat.figuurNaam }));
   scherm.innerHTML = `
     <div class="kaart" style="border-color:${cat.kleur}">
       <div class="kop" style="background:${cat.kleur}">
@@ -397,6 +407,7 @@ function categorie(cat) {
       </div>
       <p class="regel">${cat.regel}</p>
       ${cat.regel !== cat.regelNl ? `<p class="regel-nl" lang="nl" dir="ltr">🇳🇱 ${cat.regelNl}</p>` : ""}
+      ${cat.feest ? `<p class="feest-woorden">${cat.feest.emoji} ${t("{feest}-woorden:", { feest: t(cat.feest.naam) })} <span class="nl">${cat.woorden.slice(0, 6).map(woord).join(", ")}</span></p>` : ""}
       ${tekenWeg(cat)}
       ${tekenMeerSpellen(cat)}
       ${buurKnoppen(cat)}
@@ -438,12 +449,13 @@ async function uitleg(cat) {
   };
 }
 
-// Een ronde van RONDE vragen. maakVraag(i) tekent een vraag en roept antwoord(goed) aan.
+// Een ronde vragen (hoeveel hangt af van de moeilijkheid). maakVraag(i) tekent een vraag en roept antwoord(goed) aan.
 // Je hebt LEVENS hartjes. Fout = een hartje kwijt. Alle hartjes op = geen punten.
 const LEVENS = 3;
 const hartjes = (n) => "❤️".repeat(n) + "🤍".repeat(LEVENS - n);
 function speelRonde({ titel, cat, maakVraag, terug }) {
   let i = 0, goed = 0, levens = LEVENS;
+  const RONDE = mijnNiveau().vragen;
   const hier = location.hash;
   const opnieuw = () => speelRonde({ titel, cat, maakVraag, terug });
   const volgende = () => {
@@ -473,14 +485,14 @@ function speelRonde({ titel, cat, maakVraag, terug }) {
     });
   };
   const einde = () => {
-    const n = goed === RONDE ? 3 : goed >= 3 ? 2 : goed >= 1 ? 1 : 0;
+    const n = sterrenVoor(goed, RONDE);
     eindScherm({ cat, n, tekst: t("Je had er {goed} van de {n} goed.", { goed, n: RONDE }), verdiend: goed, opnieuw, terug });
   };
   volgende();
 }
 
 function gaatjes(cat) {
-  const lijst = schud(cat.woorden.filter((x) => maakGat(cat, x)));
+  const lijst = woordenVoorNiveau(cat.woorden.filter((x) => maakGat(cat, x)));
   if (!lijst.length) return categorie(cat);
   speelRonde({
     titel: "🧩 " + t("Gaatjes"), cat, terug: `#cat/${cat.nr}`,
@@ -493,7 +505,7 @@ function gaatjes(cat) {
         ${tipHtml(cat)}
         ${betekenisHtml(woord(x))}
         <div class="woord-groot">${g.voor}<span class="gat">?</span>${g.na}</div>
-        <div class="keuzes">${schud([g.deel, ...g.fout]).map((o) => `<button class="keuze">${o}</button>`).join("")}</div>`;
+        <div class="keuzes">${schud([g.deel, ...fouteKeuzes(g.fout)]).map((o) => `<button class="keuze">${o}</button>`).join("")}</div>`;
       doos.querySelector(".luister").onclick = () => zeg(metZin(woord(x)));
       zeg(metZin(woord(x)));
       doos.querySelectorAll(".keuze").forEach((k) => (k.onclick = () => {
@@ -509,14 +521,18 @@ function gaatjes(cat) {
 }
 
 function dictee(cat) {
+  const lijst = woordenVoorNiveau(cat.woorden);
   speelRonde({
     titel: "🎧 " + t("Dictee"), cat, terug: `#cat/${cat.nr}`,
     maakVraag: (doos, antwoord) => {
-      const x = schud(cat.woorden)[0];
+      const x = schud(lijst)[0];
       const w = woord(x);
+      // Makkelijk: je ziet hoeveel letters het woord heeft.
+      const hulp = mijnNiveau().letterHulp ? `<div class="letterhulp" aria-label="${w.length} letters">${"_ ".repeat(w.length).trim()}</div>` : "";
       zegEekhoorn(t("Luister goed en schrijf het woord op."));
       doos.innerHTML = `
         <button class="luister groot" title="${t("Luister nog een keer")}">🔊</button>
+        ${hulp}
         ${betekenisHtml(w)}
         ${tipHtml(cat)}
         <form class="dictee">
@@ -526,7 +542,7 @@ function dictee(cat) {
         <div class="uitkomst"></div>`;
       const veld = doos.querySelector("input");
       // Zeg het woord twee keer, met een pauze ertussen, zodat je het goed hoort.
-      const zegWoord = () => zeg(BETEKENIS[w] ? metZin(w) : `${w}. ${w}.`);
+      const zegWoord = () => zeg(betekenis(w) ? metZin(w) : `${w}. ${w}.`);
       doos.querySelector(".luister").onclick = zegWoord;
       zegWoord(); veld.focus();
       doos.querySelector("form").onsubmit = (e) => {
@@ -548,8 +564,8 @@ function sorteer() {
     maakVraag: (doos, antwoord) => {
       const open = openCats();
       const cat = schud(open)[0];
-      const x = schud(cat.woorden)[0];
-      const keuzes = schud([cat, ...schud(open.filter((c) => c !== cat)).slice(0, 2)]);
+      const x = schud(woordenVoorNiveau(cat.woorden))[0];
+      const keuzes = schud([cat, ...schud(open.filter((c) => c !== cat)).slice(0, Math.min(sorteerKeuzes(), open.length) - 1)]);
       zegEekhoorn(t("Bij welke categorie hoort dit woord?"));
       doos.innerHTML = `
         <button class="luister" title="${t("Luister")}">🔊</button>
@@ -621,18 +637,27 @@ function stemScherm() {
   };
 }
 
+// ---------- leeftijd en moeilijkheid ----------
+function kies(naarGehad) {
+  kiesScherm({ zegEekhoorn, zeg, naam, naarGehad, klaar: () => {
+    if (location.hash === "" || location.hash === "#") thuis(); else location.hash = "#";
+  } });
+}
+
 // ---------- router ----------
 function route() {
   spreekBeurt++; stopGeluid();
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   const [naam, nr] = location.hash.slice(1).split("/");
   const gevonden = vindCat(nr);
-  const cat = gevonden && isOpen(gevonden) ? gevonden : null; // op slot: terug naar het begin
+  // op slot: terug naar het begin. Tijdens een feest: met feest-woorden (zie feesten.js).
+  const cat = gevonden && isOpen(gevonden) ? feestCat(gevonden) : null;
   window.scrollTo(0, 0);
   if (naam === "open" && gevonden) return openMaken(gevonden);
   if (naam === "sorteer" && aantalOpen() >= 2) return sorteer();
   if (naam === "stem") return stemScherm();
   if (naam === "taal") return taalScherm();
+  if (naam === "kies") return kies(nr === "gehad");
   if (cat && naam === "cat") return categorie(cat);
   if (cat && naam === "uitleg") return uitleg(cat);
   if (cat && naam === "gaatjes") return gaatjes(cat);

@@ -501,6 +501,9 @@ const VERTALINGEN = {
     "Er is niets meer om terug te doen.": "אין יותר מה להחזיר.",
     "Je vel is nog leeg! Teken eerst iets moois.": "הדף עדיין ריק! קודם ציירו משהו יפה.",
     "Oei, er is geen plek meer voor stickers.": "אוי, אין יותר מקום למדבקות.",
+    "{cat} zit nog op slot. Leer eerst {vorige}! Heb je hem al gehad? Tik dan op ✅ bovenaan.": "{cat} עדיין נעול. קודם לומדים את {vorige}! כבר למדתם אותו? לחצו על ✅ למעלה.",
+    "Dit is {figuur}. Het is {feest}! Je oefent nu met {feest}-woorden.": "זה {figuur}. זה {feest}! עכשיו מתאמנים עם מילים של {feest}.",
+    "{feest}-woorden:": "מילים של {feest}:",
   },
 
   en: {
@@ -996,6 +999,9 @@ const VERTALINGEN = {
     "Er is niets meer om terug te doen.": "There's nothing left to undo.",
     "Je vel is nog leeg! Teken eerst iets moois.": "Your page is still empty! Draw something nice first.",
     "Oei, er is geen plek meer voor stickers.": "Oops, there's no more room for stickers.",
+    "{cat} zit nog op slot. Leer eerst {vorige}! Heb je hem al gehad? Tik dan op ✅ bovenaan.": "{cat} is still locked. Learn {vorige} first! Already done it? Tap ✅ at the top.",
+    "Dit is {figuur}. Het is {feest}! Je oefent nu met {feest}-woorden.": "This is {figuur}. It's {feest}! You're practising with {feest} words now.",
+    "{feest}-woorden:": "{feest} words:",
   },
 };
 
